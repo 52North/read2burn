@@ -1,11 +1,29 @@
 'use strict';
 
 var Bluebird = require('bluebird');
-var fs = require('extfs');
-var rimraf = require('rimraf');
+var fs = require('fs');
 var path = require('path');
-var mv = require('mv');
 const dir = path.resolve(__dirname, '../data');
+
+function isEmptyDirSync(dirPath) {
+  return fs.readdirSync(dirPath).length === 0;
+}
+
+function removePathSync(targetPath) {
+  fs.rmSync(targetPath, { recursive: true, force: true });
+}
+
+// Try fs.rename first; if source and destination are on different devices,
+// fall back to copying the source to the destination and removing the source.
+function movePathSync(srcPath, dstPath) {
+  try {
+    fs.renameSync(srcPath, dstPath);
+  } catch (err) {
+    if (err.code !== 'EXDEV') throw err;
+    fs.cpSync(srcPath, dstPath, { recursive: true, force: true });
+    removePathSync(srcPath);
+  }
+}
 
 module.exports = {
   up: function () {
@@ -20,10 +38,9 @@ module.exports = {
 
 
         if (itsStat.isDirectory()) {
-          if (fs.isEmptySync(itsPath)) {
-            rimraf(itsPath, function () {
-              console.log('Removed empty directory:  ' + itsPath);
-            });
+          if (isEmptyDirSync(itsPath)) {
+            removePathSync(itsPath);
+            console.log('Removed empty directory:  ' + itsPath);
           } else {
             var lastPath = path.basename(itsPath);
             if (lastPath.length > 3) {
@@ -36,29 +53,24 @@ module.exports = {
                   if (fs.existsSync(dstPath)) {
                     console.warn("File '" + dstPath + "' exists. Overwriting it!")
                   }
-                  mv(srcPath, dstPath, function (err) {
+                  try {
+                    movePathSync(srcPath, dstPath);
                     console.log('Moved file "' + srcPath + '" -> "' + dstPath + '"');
-
-                    // done. it tried fs.rename first, and then falls back to
-                    // piping the source file to the dest file and then unlinking
-                    // the source file.
-                    if (err) console.log(err);
-                  });
-
+                  } catch (err) {
+                    console.log(err);
+                  }
                 });
-                if (fs.isEmptySync(itsPath)) {
-                  rimraf(itsPath, function () {
-                    console.log('Removed empty directory:  ' + itsPath);
-                  });
+                if (isEmptyDirSync(itsPath)) {
+                  removePathSync(itsPath);
+                  console.log('Removed empty directory:  ' + itsPath);
                 }
               } else {
-                mv(itsPath, shortendPath, function (err) {
-                  // done. it tried fs.rename first, and then falls back to
-                  // piping the source file to the dest file and then unlinking
-                  // the source file.
+                try {
+                  movePathSync(itsPath, shortendPath);
                   console.log('Moved directory "' + itsPath + '" -> "' + shortendPath + '"');
-                  if (err) console.log(err);
-                });
+                } catch (err) {
+                  console.log(err);
+                }
               }
 
             }

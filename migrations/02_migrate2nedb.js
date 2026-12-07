@@ -1,11 +1,18 @@
 'use strict';
 
 const path = require('path')
-    , fs = require('extfs')
-    , rimraf = require('rimraf')
+    , fs = require('fs')
     , Bluebird = require('bluebird');
 
 const app = require('../app');
+
+function isEmptyDirSync(dirPath) {
+    return fs.readdirSync(dirPath).length === 0;
+}
+
+function removePathSync(targetPath) {
+    fs.rmSync(targetPath, { recursive: true, force: true });
+}
 
 
 module.exports = {
@@ -18,10 +25,9 @@ module.exports = {
                 const dirPath = path.resolve(dbPath, item);
                 const dirStat = fs.statSync(dirPath);
                 if (dirStat.isDirectory()){
-                    if (fs.isEmptySync(dirPath)){
-                        rimraf(dirPath, function () {
-                            console.log(`Removed empty directory: ${dirPath}`);
-                        });
+                    if (isEmptyDirSync(dirPath)){
+                        removePathSync(dirPath);
+                        console.log(`Removed empty directory: ${dirPath}`);
                     } else {
                         fs.readdirSync(dirPath).forEach(item => {
                             const filePath = path.resolve(dirPath, item);
@@ -35,9 +41,9 @@ module.exports = {
                             console.log(`Inserting secret: ${key}`);
                             nedb.insert(entry);
                             // clean up file and empty directory
-                            rimraf.sync(filePath);
-                            if (fs.isEmptySync(dirPath)){
-                                rimraf.sync(dirPath);
+                            removePathSync(filePath);
+                            if (isEmptyDirSync(dirPath)){
+                                removePathSync(dirPath);
                                 console.log(`Removed empty directory: ${dirPath}`);
                             }
                         });
