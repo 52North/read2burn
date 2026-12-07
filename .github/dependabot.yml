@@ -1,4 +1,4 @@
-# Set update schedule for GitHub Actions
+# Set update schedule for GitHub Actions and npm dependencies
 
 version: 2
 updates:
@@ -6,5 +6,16 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      # Check for updates to GitHub Actions every week
-      interval: "weekly"
+      # Check for updates to GitHub Actions every day
+      interval: "daily"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      # Check for updates to npm dependencies every day
+      interval: "daily"
+    ignore:
+      # Major upgrades are done manually;
+      # security updates are still proposed
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
