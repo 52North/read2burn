@@ -137,6 +137,8 @@ Run the image
 
 - To run another version than the "latest", replace `latest` in the command.
 - The value of the environment variable `READ2BURN_PUBLIC_URL` must be replaced with a valid domain and may include a context path without trailing `/`, e.g. `https://sh.52n.org/r2b`.
+- The container runs as the non-root user `node` (uid/gid `1000`). A bind-mounted host directory for `/app/data` must be writable by this user, e.g. `mkdir -p /tmp/read2burn/data && sudo chown 1000:1000 /tmp/read2burn/data`. Named volumes get the correct ownership automatically.
+- **Upgrading from images before 0.16**, which ran as `root`: the existing data directory or volume is owned by `root` and has to be handed over once, e.g. `sudo chown -R 1000:1000 /path/to/read2burn/data`. For a named volume: `docker run --rm -v <volume>:/data alpine chown -R 1000:1000 /data`.
 
 ```shell
 docker run \
